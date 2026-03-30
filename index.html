@@ -1,0 +1,2195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>마케팅 활동보고서 자동 생성기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #F7F7F5;
+            --surface: #FFFFFF;
+            --border: #E5E5E2;
+            --text: #1A1A1A;
+            --header: #1A1A2E;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --error: #EF4444;
+            --info: #3B82F6;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background-color: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* API Key Banner */
+        .api-banner {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .api-banner input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13px;
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+
+        .api-banner button {
+            padding: 10px 16px;
+            background-color: var(--info);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .api-banner button:hover {
+            opacity: 0.9;
+        }
+
+        .api-status {
+            font-size: 12px;
+            color: var(--success);
+            margin-top: 8px;
+        }
+
+        /* Hospital Profile Panel */
+        .profile-panel {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .profile-header {
+            background-color: var(--header);
+            color: white;
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+
+        .profile-header-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .profile-toggle-icon {
+            font-size: 16px;
+            transition: transform 0.3s;
+        }
+
+        .profile-panel.collapsed .profile-toggle-icon {
+            transform: rotate(-90deg);
+        }
+
+        .profile-content {
+            padding: 16px;
+            max-height: 1000px;
+            overflow: hidden;
+            transition: max-height 0.3s;
+        }
+
+        .profile-panel.collapsed .profile-content {
+            max-height: 0;
+            padding: 0 16px;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .profile-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .profile-field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .profile-field input,
+        .profile-field textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        .profile-field textarea {
+            min-height: 60px;
+        }
+
+        .profile-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+        }
+
+        .profile-buttons button {
+            padding: 10px 16px;
+            border: 1px solid var(--border);
+            background-color: var(--surface);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .profile-buttons button:hover {
+            background-color: var(--bg);
+        }
+
+        .profile-buttons button.save {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .profile-buttons button.save:hover {
+            opacity: 0.9;
+        }
+
+        /* Cards & Steps */
+        .card {
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background-color: var(--header);
+            color: white;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* Form Fields */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-row.full {
+            grid-template-columns: 1fr;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--info);
+            background-color: #F0F7FF;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* Task Chips */
+        .task-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .task-chip {
+            padding: 8px 14px;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .task-chip:hover {
+            border-color: var(--info);
+            background-color: #F0F7FF;
+        }
+
+        .task-chip.selected {
+            background-color: var(--info);
+            color: white;
+            border-color: var(--info);
+        }
+
+        /* Task Sections */
+        .task-section {
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .task-section.active {
+            display: block;
+        }
+
+        .task-section-header {
+            font-weight: 600;
+            margin-bottom: 12px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .task-kpi {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .task-kpi .form-group {
+            margin-bottom: 0;
+        }
+
+        .task-kpi label {
+            font-size: 11px;
+        }
+
+        /* Achievement Rate */
+        .achievement-rate {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .achievement-rate.success {
+            background-color: #ECFDF5;
+            color: var(--success);
+        }
+
+        .achievement-rate.warning {
+            background-color: #FFFBEB;
+            color: #B45309;
+        }
+
+        .achievement-rate.error {
+            background-color: #FEF2F2;
+            color: var(--error);
+        }
+
+        .mom-indicator {
+            font-size: 11px;
+            margin-top: 4px;
+            color: #666;
+        }
+
+        /* Dynamic Tables */
+        .dynamic-table {
+            width: 100%;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .dynamic-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .dynamic-table th {
+            background-color: var(--header);
+            color: white;
+            padding: 10px 8px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 11px;
+        }
+
+        .dynamic-table td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            background-color: var(--surface);
+        }
+
+        .dynamic-table td input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .dynamic-table .delete-btn {
+            padding: 4px 8px;
+            background-color: var(--error);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .dynamic-table .delete-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Add Row Button */
+        .add-row-btn {
+            padding: 8px 12px;
+            background-color: var(--success);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .add-row-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* CRM Upload */
+        .file-upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            background-color: var(--bg);
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 16px;
+        }
+
+        .file-upload-area:hover {
+            border-color: var(--info);
+            background-color: #F0F7FF;
+        }
+
+        .file-upload-area.dragover {
+            border-color: var(--info);
+            background-color: #F0F7FF;
+        }
+
+        .file-upload-area p {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .file-upload-area .file-name {
+            font-size: 12px;
+            color: var(--success);
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* Preview Table */
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 16px;
+        }
+
+        .preview-table th {
+            background-color: var(--header);
+            color: white;
+            padding: 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .preview-table td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            word-break: break-word;
+        }
+
+        /* Buttons */
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--info);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background-color: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg);
+        }
+
+        /* Loading Spinner */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--info);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-message {
+            font-size: 14px;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .loading-step {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Alert Messages */
+        .alert {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            display: none;
+        }
+
+        .alert.active {
+            display: block;
+        }
+
+        .alert-success {
+            background-color: #ECFDF5;
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .alert-error {
+            background-color: #FEF2F2;
+            color: var(--error);
+            border: 1px solid var(--error);
+        }
+
+        .alert-info {
+            background-color: #F0F7FF;
+            color: var(--info);
+            border: 1px solid var(--info);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .task-kpi {
+                grid-template-columns: 1fr;
+            }
+
+            .api-banner {
+                flex-direction: column;
+            }
+
+            .api-banner input {
+                width: 100%;
+            }
+
+            .api-banner button {
+                width: 100%;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+            margin-top: 40px;
+        }
+
+        /* Success Message */
+        .success-message {
+            background-color: #ECFDF5;
+            border: 1px solid var(--success);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            color: var(--success);
+            font-size: 13px;
+            display: none;
+        }
+
+        .success-message.active {
+            display: block;
+        }
+
+        /* Step Navigation */
+        .step-nav {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .step-button {
+            padding: 8px 16px;
+            background-color: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .step-button.active {
+            background-color: var(--header);
+            color: white;
+            border-color: var(--header);
+        }
+
+        .step-button:hover {
+            border-color: var(--header);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-title">마케팅 활동보고서 자동 생성기</div>
+            <div class="header-subtitle">병원 마케팅 활동 데이터를 입력하면 AI가 자동으로 보고서를 작성합니다</div>
+        </div>
+
+        <!-- API Key Banner -->
+        <div class="api-banner">
+            <input type="password" id="apiKey" placeholder="Claude API Key 입력" />
+            <button onclick="saveApiKey()">저장</button>
+            <div id="apiStatus"></div>
+        </div>
+
+        <!-- Hospital Profile Panel -->
+        <div class="profile-panel">
+            <div class="profile-header" onclick="toggleProfilePanel()">
+                <span class="profile-header-title">🏥 병원 마스터 프로필</span>
+                <span class="profile-toggle-icon">▶</span>
+            </div>
+            <div class="profile-content">
+                <div class="profile-grid">
+                    <div class="profile-field">
+                        <label>병원명</label>
+                        <input type="text" id="hospitalName" placeholder="예: 멜로우피부과" />
+                    </div>
+                    <div class="profile-field">
+                        <label>주요 시술 카테고리</label>
+                        <input type="text" id="treatmentCategory" placeholder="예: 레이저, 피부재생, 보톡스" />
+                    </div>
+                    <div class="profile-field">
+                        <label>타겟층</label>
+                        <input type="text" id="targetAudience" placeholder="예: 20~40대 여성" />
+                    </div>
+                    <div class="profile-field">
+                        <label>마케팅 포지셔닝</label>
+                        <input type="text" id="positioning" placeholder="예: 프리미엄 피부관리" />
+                    </div>
+                    <div class="profile-field">
+                        <label>경쟁 병원</label>
+                        <input type="text" id="competitors" placeholder="예: ○○피부과, △△피부과" />
+                    </div>
+                    <div class="profile-field">
+                        <label>소재지</label>
+                        <input type="text" id="location" placeholder="예: 서울 강남구" />
+                    </div>
+                    <div class="profile-field" style="grid-column: 1 / -1;">
+                        <label>병원 소개</label>
+                        <textarea id="hospitalIntro" placeholder="병원의 강점, 특징 등을 기술하세요"></textarea>
+                    </div>
+                </div>
+                <div class="profile-buttons">
+                    <button class="save" onclick="saveHospitalProfile()">프로필 저장</button>
+                    <button onclick="clearHospitalProfile()">초기화</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step Navigation -->
+        <div class="step-nav" id="stepNav"></div>
+
+        <!-- Alert Messages -->
+        <div id="alertContainer"></div>
+
+        <!-- Step 1: Basic Info -->
+        <div class="card step-1">
+            <div class="card-header">
+                <span class="step-number">1</span>
+                기본정보
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>병원명</label>
+                    <input type="text" id="step1Hospital" placeholder="보고서에 표시될 병원명" />
+                </div>
+                <div class="form-group">
+                    <label>보고연월</label>
+                    <input type="month" id="step1Month" />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>마케팅 시작일</label>
+                    <input type="date" id="step1StartDate" />
+                </div>
+                <div class="form-group">
+                    <label>마케팅 종료일</label>
+                    <input type="date" id="step1EndDate" />
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>담당마케터</label>
+                    <input type="text" id="step1Manager" placeholder="마케터명" />
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>이달의 핵심 미션</label>
+                    <textarea id="step1Mission" placeholder="이달에 반드시 달성해야 할 목표를 기술하세요"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>지난달 원장님 피드백</label>
+                    <textarea id="step1Feedback" placeholder="이전 달의 피드백 내용"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>이달 특이사항 / 외부변수</label>
+                    <textarea id="step1Context" placeholder="프로모션, 계절성, 경쟁사 동향 등 영향을 미칠 수 있는 요소"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Task Achievement -->
+        <div class="card step-2">
+            <div class="card-header">
+                <span class="step-number">2</span>
+                과업달성
+            </div>
+
+            <div style="margin-bottom: 16px;">
+                <p style="font-size: 12px; color: #666; margin-bottom: 12px;">수행한 과업을 선택하세요</p>
+                <div class="task-chips" id="taskChips"></div>
+            </div>
+
+            <div id="taskInputs"></div>
+        </div>
+
+        <!-- Step 3: Detailed Activities -->
+        <div class="card step-3">
+            <div class="card-header">
+                <span class="step-number">3</span>
+                세부활동
+            </div>
+
+            <div id="detailedActivityInputs"></div>
+        </div>
+
+        <!-- Step 4: CRM Data -->
+        <div class="card step-4">
+            <div class="card-header">
+                <span class="step-number">4</span>
+                CRM 데이터
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <p style="font-size: 12px; color: #666; margin-bottom: 8px;">
+                    엑셀 파일을 드래그하여 놓거나 클릭하여 업로드 (선택사항)
+                </p>
+                <div class="file-upload-area" id="fileUploadArea" ondrop="handleFileDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                    <p>📁 엑셀 파일을 여기에 드래그하세요</p>
+                    <p style="font-size: 11px;">또는 클릭하여 파일 선택</p>
+                    <div class="file-name" id="fileName"></div>
+                </div>
+                <input type="file" id="crmFile" style="display: none;" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(event)" />
+            </div>
+
+            <div id="crmPreview"></div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>CRM 강조포인트</label>
+                    <textarea id="crmHighlight" placeholder="CRM 데이터에서 주목할 만한 점들을 기술하세요"></textarea>
+                </div>
+            </div>
+
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>다음달 요청사항</label>
+                    <textarea id="nextMonthRequest" placeholder="다음달 마케팅에 대한 원장님 요청사항"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generate Button -->
+        <div class="button-group">
+            <button class="btn btn-primary" onclick="generateReport()">
+                활동보고서 생성하기 →
+            </button>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="loading-card">
+                <div class="spinner"></div>
+                <div class="loading-message">보고서를 생성 중입니다</div>
+                <div class="loading-step" id="loadingStep">1단계: 데이터 수집</div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>© 2026 열정의시간 마케팅팀</p>
+        </div>
+    </div>
+
+    <!-- PptxGenJS -->
+    <script src="https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"></script>
+    <!-- SheetJS -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+        // ========================================
+        // 1. TASK DEFINITIONS
+        // ========================================
+        const TASKS = [
+            { id: 'blog', name: '네이버블로그 운영관리', icon: '📝' },
+            { id: 'shorts', name: '숏츠 제작', icon: '🎬' },
+            { id: 'fullvideo', name: '풀영상 제작', icon: '🎥' },
+            { id: 'multichannel', name: '멀티채널 업로드', icon: '📱' },
+            { id: 'cafeviral', name: '바이럴 카페 마케팅', icon: '☕' },
+            { id: 'review', name: '네이버/구글/카카오 리뷰', icon: '⭐' },
+            { id: 'blogexperience', name: '블로그 체험단', icon: '👍' },
+            { id: 'instaexperience', name: '인스타그램 체험단', icon: '📸' },
+            { id: 'navertv', name: '네이버 광고', icon: '📊' },
+            { id: 'platform', name: '플랫폼 운영관리', icon: '🔧' },
+            { id: 'place', name: '플레이스 상위노출', icon: '📍' },
+            { id: 'pm', name: 'PM 역할 수행', icon: '🎯' },
+            { id: 'meta', name: '메타 광고', icon: '📱' },
+            { id: 'custom', name: '직접 추가', icon: '➕' }
+        ];
+
+        // ========================================
+        // 2. GLOBAL STATE
+        // ========================================
+        let appState = {
+            hospitalProfile: {},
+            step1: {},
+            step2: {},
+            step3: {},
+            step4: {},
+            selectedTasks: []
+        };
+
+        // ========================================
+        // 3. API KEY MANAGEMENT
+        // ========================================
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                showAlert('API Key를 입력하세요', 'error');
+                return;
+            }
+            localStorage.setItem('claudeApiKey', apiKey);
+            document.getElementById('apiKey').value = '';
+            document.getElementById('apiStatus').textContent = '✓ API Key 저장됨';
+            document.getElementById('apiStatus').style.color = 'var(--success)';
+        }
+
+        function getApiKey() {
+            return localStorage.getItem('claudeApiKey');
+        }
+
+        // ========================================
+        // 4. HOSPITAL PROFILE
+        // ========================================
+        function toggleProfilePanel() {
+            const panel = document.querySelector('.profile-panel');
+            panel.classList.toggle('collapsed');
+        }
+
+        function saveHospitalProfile() {
+            appState.hospitalProfile = {
+                hospitalName: document.getElementById('hospitalName').value,
+                treatmentCategory: document.getElementById('treatmentCategory').value,
+                targetAudience: document.getElementById('targetAudience').value,
+                positioning: document.getElementById('positioning').value,
+                competitors: document.getElementById('competitors').value,
+                location: document.getElementById('location').value,
+                hospitalIntro: document.getElementById('hospitalIntro').value
+            };
+            localStorage.setItem('hospitalProfile', JSON.stringify(appState.hospitalProfile));
+            showAlert('병원 프로필이 저장되었습니다', 'success');
+        }
+
+        function loadHospitalProfile() {
+            const profile = localStorage.getItem('hospitalProfile');
+            if (profile) {
+                appState.hospitalProfile = JSON.parse(profile);
+                document.getElementById('hospitalName').value = appState.hospitalProfile.hospitalName || '';
+                document.getElementById('treatmentCategory').value = appState.hospitalProfile.treatmentCategory || '';
+                document.getElementById('targetAudience').value = appState.hospitalProfile.targetAudience || '';
+                document.getElementById('positioning').value = appState.hospitalProfile.positioning || '';
+                document.getElementById('competitors').value = appState.hospitalProfile.competitors || '';
+                document.getElementById('location').value = appState.hospitalProfile.location || '';
+                document.getElementById('hospitalIntro').value = appState.hospitalProfile.hospitalIntro || '';
+            }
+        }
+
+        function clearHospitalProfile() {
+            if (confirm('병원 프로필을 초기화하시겠습니까?')) {
+                document.getElementById('hospitalName').value = '';
+                document.getElementById('treatmentCategory').value = '';
+                document.getElementById('targetAudience').value = '';
+                document.getElementById('positioning').value = '';
+                document.getElementById('competitors').value = '';
+                document.getElementById('location').value = '';
+                document.getElementById('hospitalIntro').value = '';
+                localStorage.removeItem('hospitalProfile');
+                showAlert('프로필이 초기화되었습니다', 'success');
+            }
+        }
+
+        // ========================================
+        // 5. TASK MANAGEMENT
+        // ========================================
+        function initializeTasks() {
+            const container = document.getElementById('taskChips');
+            container.innerHTML = '';
+            TASKS.forEach(task => {
+                const chip = document.createElement('div');
+                chip.className = 'task-chip';
+                chip.textContent = `${task.icon} ${task.name}`;
+                chip.onclick = () => toggleTask(task.id, chip);
+                container.appendChild(chip);
+            });
+        }
+
+        function toggleTask(taskId, chipElement) {
+            if (taskId === 'custom') {
+                const customName = prompt('과업명을 입력하세요:');
+                if (customName) {
+                    appState.selectedTasks.push({
+                        id: 'custom_' + Date.now(),
+                        name: customName,
+                        isCustom: true
+                    });
+                    chipElement.classList.add('selected');
+                    renderTaskInputs();
+                }
+            } else {
+                const index = appState.selectedTasks.findIndex(t => t.id === taskId);
+                if (index > -1) {
+                    appState.selectedTasks.splice(index, 1);
+                    chipElement.classList.remove('selected');
+                } else {
+                    const task = TASKS.find(t => t.id === taskId);
+                    appState.selectedTasks.push(task);
+                    chipElement.classList.add('selected');
+                }
+                renderTaskInputs();
+            }
+        }
+
+        function renderTaskInputs() {
+            const container = document.getElementById('taskInputs');
+            container.innerHTML = '';
+
+            appState.selectedTasks.forEach(task => {
+                const section = document.createElement('div');
+                section.className = 'task-section active';
+                section.innerHTML = `
+                    <div class="task-section-header">${task.icon || '✓'} ${task.name}</div>
+                `;
+
+                // KPI input form
+                const kpiDiv = document.createElement('div');
+                kpiDiv.className = 'task-kpi';
+                kpiDiv.innerHTML = `
+                    <div class="form-group">
+                        <label>목표 수치</label>
+                        <input type="number" class="task-target" data-task="${task.id}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>실행 수치</label>
+                        <input type="number" class="task-actual" data-task="${task.id}" placeholder="0" onchange="updateAchievementRate(this)" />
+                    </div>
+                    <div class="form-group">
+                        <label>전월 실행 수치</label>
+                        <input type="number" class="task-previous" data-task="${task.id}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>예산 (원)</label>
+                        <input type="number" class="task-budget" data-task="${task.id}" placeholder="0" />
+                    </div>
+                `;
+                section.appendChild(kpiDiv);
+
+                // Achievement rate display
+                const rateDiv = document.createElement('div');
+                rateDiv.className = 'achievement-rate';
+                rateDiv.id = `rate-${task.id}`;
+                rateDiv.style.display = 'none';
+                section.appendChild(rateDiv);
+
+                // MoM indicator
+                const momDiv = document.createElement('div');
+                momDiv.className = 'mom-indicator';
+                momDiv.id = `mom-${task.id}`;
+                section.appendChild(momDiv);
+
+                container.appendChild(section);
+            });
+
+            renderDetailedActivityInputs();
+        }
+
+        function updateAchievementRate(element) {
+            const taskId = element.dataset.task;
+            const target = parseFloat(document.querySelector(`.task-target[data-task="${taskId}"]`).value) || 0;
+            const actual = parseFloat(element.value) || 0;
+            const previous = parseFloat(document.querySelector(`.task-previous[data-task="${taskId}"]`).value) || 0;
+
+            if (target > 0) {
+                const rate = (actual / target) * 100;
+                const rateElement = document.getElementById(`rate-${taskId}`);
+                rateElement.style.display = 'inline-flex';
+
+                if (rate >= 100) {
+                    rateElement.className = 'achievement-rate success';
+                    rateElement.textContent = `✓ 달성률 ${rate.toFixed(1)}%`;
+                } else if (rate >= 80) {
+                    rateElement.className = 'achievement-rate warning';
+                    rateElement.textContent = `△ 달성률 ${rate.toFixed(1)}%`;
+                } else {
+                    rateElement.className = 'achievement-rate error';
+                    rateElement.textContent = `✗ 달성률 ${rate.toFixed(1)}%`;
+                }
+            }
+
+            // MoM calculation
+            const momElement = document.getElementById(`mom-${taskId}`);
+            if (previous > 0) {
+                const momRate = ((actual - previous) / previous) * 100;
+                if (momRate >= 0) {
+                    momElement.textContent = `📈 전월 대비 +${momRate.toFixed(1)}%`;
+                } else {
+                    momElement.textContent = `📉 전월 대비 ${momRate.toFixed(1)}%`;
+                }
+            }
+        }
+
+        // ========================================
+        // 6. DETAILED ACTIVITY INPUTS
+        // ========================================
+        function renderDetailedActivityInputs() {
+            const container = document.getElementById('detailedActivityInputs');
+            container.innerHTML = '';
+
+            appState.selectedTasks.forEach(task => {
+                const section = document.createElement('div');
+                section.className = 'task-section active';
+                section.innerHTML = `<div class="task-section-header">${task.icon || '✓'} ${task.name}</div>`;
+
+                switch (task.id) {
+                    case 'blog':
+                        createDynamicTable(section, task.id, ['주제', '포스팅 URL']);
+                        break;
+                    case 'shorts':
+                        createDynamicTable(section, task.id, ['주제', '구글드라이브 URL']);
+                        break;
+                    case 'fullvideo':
+                        createDynamicTable(section, task.id, ['주제', '영상 링크']);
+                        break;
+                    case 'multichannel':
+                        createMultichannelKPI(section, task.id);
+                        break;
+                    case 'cafeviral':
+                        createDynamicTable(section, task.id, ['카페명', '제목', 'URL']);
+                        break;
+                    case 'review':
+                        createDynamicTable(section, task.id, ['리뷰 링크']);
+                        break;
+                    case 'blogexperience':
+                        createDynamicTable(section, task.id, ['블로거 ID', 'URL', '공략 키워드']);
+                        break;
+                    case 'instaexperience':
+                        createDynamicTable(section, task.id, ['계정명', '팔로워수', '게시물 링크']);
+                        break;
+                    case 'navertv':
+                        createNaverAdKPI(section, task.id);
+                        break;
+                    case 'platform':
+                        createPlatformKPI(section, task.id);
+                        break;
+                    case 'place':
+                        createDynamicTable(section, task.id, ['공략 키워드', '현재 순위']);
+                        break;
+                    case 'pm':
+                        section.innerHTML += `<textarea class="form-group" style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 13px; min-height: 120px;" placeholder="PM 역할 수행 내용을 기술하세요" data-task="${task.id}"></textarea>`;
+                        break;
+                    case 'meta':
+                        createMetaAdKPI(section, task.id);
+                        break;
+                    default:
+                        if (task.isCustom) {
+                            section.innerHTML += `<textarea class="form-group" style="width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 13px; min-height: 120px;" placeholder="상세 내용을 입력하세요" data-task="${task.id}"></textarea>`;
+                        }
+                }
+
+                container.appendChild(section);
+            });
+        }
+
+        function createDynamicTable(parent, taskId, headers) {
+            const tableDiv = document.createElement('div');
+            tableDiv.className = 'dynamic-table';
+            tableDiv.dataset.task = taskId;
+
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            headers.forEach(h => {
+                const th = document.createElement('th');
+                th.textContent = h;
+                headerRow.appendChild(th);
+            });
+            const th = document.createElement('th');
+            th.textContent = '삭제';
+            th.style.width = '50px';
+            headerRow.appendChild(th);
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+            tbody.className = 'table-body';
+            table.appendChild(tbody);
+
+            tableDiv.appendChild(table);
+
+            // Add row button
+            const addBtn = document.createElement('button');
+            addBtn.className = 'add-row-btn';
+            addBtn.textContent = '+ 행 추가';
+            addBtn.onclick = () => addTableRow(tbody, headers);
+            tableDiv.appendChild(addBtn);
+
+            parent.appendChild(tableDiv);
+
+            // Add initial row
+            addTableRow(tbody, headers);
+        }
+
+        function addTableRow(tbody, headers) {
+            const tr = document.createElement('tr');
+            headers.forEach(() => {
+                const td = document.createElement('td');
+                const input = document.createElement('input');
+                input.type = 'text';
+                td.appendChild(input);
+                tr.appendChild(td);
+            });
+
+            const deleteTd = document.createElement('td');
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.textContent = '삭제';
+            deleteBtn.onclick = () => tr.remove();
+            deleteTd.appendChild(deleteBtn);
+            tr.appendChild(deleteTd);
+
+            tbody.appendChild(tr);
+        }
+
+        function createMultichannelKPI(parent, taskId) {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>유튜브 조회수</label>
+                        <input type="number" data-channel="youtube" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>인스타그램 조회수</label>
+                        <input type="number" data-channel="instagram" data-task="${taskId}" placeholder="0" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>틱톡 조회수</label>
+                        <input type="number" data-channel="tiktok" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>네이버TV 조회수</label>
+                        <input type="number" data-channel="navertv" data-task="${taskId}" placeholder="0" />
+                    </div>
+                </div>
+            `;
+            parent.appendChild(div);
+        }
+
+        function createNaverAdKPI(parent, taskId) {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>노출</label>
+                        <input type="number" data-kpi="impressions" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>클릭</label>
+                        <input type="number" data-kpi="clicks" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>CTR (%)</label>
+                        <input type="number" data-kpi="ctr" data-task="${taskId}" placeholder="0" step="0.1" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>전환</label>
+                        <input type="number" data-kpi="conversions" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>비용 (원)</label>
+                        <input type="number" data-kpi="cost" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>CPC (원)</label>
+                        <input type="number" data-kpi="cpc" data-task="${taskId}" placeholder="0" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>ROAS</label>
+                        <input type="number" data-kpi="roas" data-task="${taskId}" placeholder="0" step="0.1" />
+                    </div>
+                    <div class="form-group">
+                        <label>CPA (원)</label>
+                        <input type="number" data-kpi="cpa" data-task="${taskId}" placeholder="0" />
+                    </div>
+                </div>
+                <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+                    <p style="font-size: 12px; font-weight: 600; margin-bottom: 8px;">키워드별 성과</p>
+                </div>
+            `;
+            parent.appendChild(div);
+            createDynamicTable(parent, taskId + '_keywords', ['키워드', '클릭수', '전환수']);
+        }
+
+        function createPlatformKPI(parent, taskId) {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <div style="margin-bottom: 12px;">
+                    <p style="font-size: 12px; font-weight: 600; margin-bottom: 8px;">강남언니</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>조회수</label>
+                            <input type="number" data-platform="gangnamunni" data-metric="views" data-task="${taskId}" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>신규문의</label>
+                            <input type="number" data-platform="gangnamunni" data-metric="inquiries" data-task="${taskId}" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>매출 (원)</label>
+                            <input type="number" data-platform="gangnamunni" data-metric="revenue" data-task="${taskId}" placeholder="0" />
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 12px;">
+                    <p style="font-size: 12px; font-weight: 600; margin-bottom: 8px;">바비톡</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>조회수</label>
+                            <input type="number" data-platform="babytalk" data-metric="views" data-task="${taskId}" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>신규문의</label>
+                            <input type="number" data-platform="babytalk" data-metric="inquiries" data-task="${taskId}" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>매출 (원)</label>
+                            <input type="number" data-platform="babytalk" data-metric="revenue" data-task="${taskId}" placeholder="0" />
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <p style="font-size: 12px; font-weight: 600; margin-bottom: 8px;">여신티켓</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>조회수</label>
+                            <input type="number" data-platform="yeosinticket" data-metric="views" data-task="${taskId}" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>신규문의</label>
+                            <input type="number" data-platform="yeosinticket" data-metric="inquiries" data-task="${taskId}" placeholder="0" />
+                        </div>
+                        <div class="form-group">
+                            <label>매출 (원)</label>
+                            <input type="number" data-platform="yeosinticket" data-metric="revenue" data-task="${taskId}" placeholder="0" />
+                        </div>
+                    </div>
+                </div>
+            `;
+            parent.appendChild(div);
+        }
+
+        function createMetaAdKPI(parent, taskId) {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>노출</label>
+                        <input type="number" data-kpi="impressions" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>클릭</label>
+                        <input type="number" data-kpi="clicks" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>CTR (%)</label>
+                        <input type="number" data-kpi="ctr" data-task="${taskId}" placeholder="0" step="0.1" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>전환</label>
+                        <input type="number" data-kpi="conversions" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>비용 (원)</label>
+                        <input type="number" data-kpi="cost" data-task="${taskId}" placeholder="0" />
+                    </div>
+                    <div class="form-group">
+                        <label>CPC (원)</label>
+                        <input type="number" data-kpi="cpc" data-task="${taskId}" placeholder="0" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>ROAS</label>
+                        <input type="number" data-kpi="roas" data-task="${taskId}" placeholder="0" step="0.1" />
+                    </div>
+                    <div class="form-group">
+                        <label>CPA (원)</label>
+                        <input type="number" data-kpi="cpa" data-task="${taskId}" placeholder="0" />
+                    </div>
+                </div>
+            `;
+            parent.appendChild(div);
+        }
+
+        // ========================================
+        // 7. FILE UPLOAD HANDLING
+        // ========================================
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('fileUploadArea').classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('fileUploadArea').classList.remove('dragover');
+        }
+
+        function handleFileDrop(e) {
+            e.preventDefault();
+            document.getElementById('fileUploadArea').classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect({ target: { files } });
+            }
+        }
+
+        function handleFileSelect(e) {
+            document.getElementById('fileUploadArea').onclick = null;
+            const files = e.target.files;
+            if (files.length === 0) return;
+
+            const file = files[0];
+            document.getElementById('fileName').textContent = `📄 ${file.name}`;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(sheet);
+
+                    appState.step4.crmData = rows;
+
+                    // Preview table
+                    const previewContainer = document.getElementById('crmPreview');
+                    previewContainer.innerHTML = '';
+
+                    if (rows.length > 0) {
+                        const table = document.createElement('table');
+                        table.className = 'preview-table';
+
+                        // Header
+                        const thead = document.createElement('thead');
+                        const headerRow = document.createElement('tr');
+                        Object.keys(rows[0]).forEach(key => {
+                            const th = document.createElement('th');
+                            th.textContent = key;
+                            headerRow.appendChild(th);
+                        });
+                        thead.appendChild(headerRow);
+                        table.appendChild(thead);
+
+                        // Body (first 15 rows)
+                        const tbody = document.createElement('tbody');
+                        rows.slice(0, 15).forEach(row => {
+                            const tr = document.createElement('tr');
+                            Object.values(row).forEach(value => {
+                                const td = document.createElement('td');
+                                td.textContent = value || '-';
+                                tr.appendChild(td);
+                            });
+                            tbody.appendChild(tr);
+                        });
+                        table.appendChild(tbody);
+
+                        previewContainer.appendChild(table);
+
+                        if (rows.length > 15) {
+                            const moreInfo = document.createElement('p');
+                            moreInfo.style.fontSize = '12px';
+                            moreInfo.style.color = '#666';
+                            moreInfo.style.marginTop = '8px';
+                            moreInfo.textContent = `... 외 ${rows.length - 15}개 행`;
+                            previewContainer.appendChild(moreInfo);
+                        }
+                    }
+                } catch (error) {
+                    showAlert('파일 읽기 오류: ' + error.message, 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ========================================
+        // 8. DATA COLLECTION
+        // ========================================
+        function collectFormData() {
+            appState.step1 = {
+                hospitalName: document.getElementById('step1Hospital').value,
+                month: document.getElementById('step1Month').value,
+                startDate: document.getElementById('step1StartDate').value,
+                endDate: document.getElementById('step1EndDate').value,
+                manager: document.getElementById('step1Manager').value,
+                mission: document.getElementById('step1Mission').value,
+                feedback: document.getElementById('step1Feedback').value,
+                context: document.getElementById('step1Context').value
+            };
+
+            appState.step2.tasks = [];
+            appState.selectedTasks.forEach(task => {
+                const taskData = {
+                    id: task.id,
+                    name: task.name,
+                    target: parseFloat(document.querySelector(`.task-target[data-task="${task.id}"]`)?.value) || 0,
+                    actual: parseFloat(document.querySelector(`.task-actual[data-task="${task.id}"]`)?.value) || 0,
+                    previous: parseFloat(document.querySelector(`.task-previous[data-task="${task.id}"]`)?.value) || 0,
+                    budget: parseFloat(document.querySelector(`.task-budget[data-task="${task.id}"]`)?.value) || 0
+                };
+                appState.step2.tasks.push(taskData);
+            });
+
+            appState.step3.activities = {};
+            appState.selectedTasks.forEach(task => {
+                const activityData = { id: task.id, name: task.name };
+
+                // Collect detailed activity data based on task type
+                if (task.id === 'blog' || task.id === 'shorts' || task.id === 'fullvideo' ||
+                    task.id === 'cafeviral' || task.id === 'review' || task.id === 'blogexperience' ||
+                    task.id === 'instaexperience' || task.id === 'place') {
+                    const tableBody = document.querySelector(`[data-task="${task.id}"] .table-body`);
+                    if (tableBody) {
+                        activityData.items = [];
+                        tableBody.querySelectorAll('tr').forEach(row => {
+                            const values = Array.from(row.querySelectorAll('input')).map(inp => inp.value);
+                            if (values.some(v => v)) {
+                                activityData.items.push(values);
+                            }
+                        });
+                    }
+                } else if (task.id === 'navertv') {
+                    const tableBody = document.querySelector(`[data-task="${task.id}_keywords"] .table-body`);
+                    if (tableBody) {
+                        activityData.kpi = {
+                            impressions: parseFloat(document.querySelector('[data-kpi="impressions"][data-task="navertv"]')?.value) || 0,
+                            clicks: parseFloat(document.querySelector('[data-kpi="clicks"][data-task="navertv"]')?.value) || 0,
+                            ctr: parseFloat(document.querySelector('[data-kpi="ctr"][data-task="navertv"]')?.value) || 0,
+                            conversions: parseFloat(document.querySelector('[data-kpi="conversions"][data-task="navertv"]')?.value) || 0,
+                            cost: parseFloat(document.querySelector('[data-kpi="cost"][data-task="navertv"]')?.value) || 0,
+                            cpc: parseFloat(document.querySelector('[data-kpi="cpc"][data-task="navertv"]')?.value) || 0,
+                            roas: parseFloat(document.querySelector('[data-kpi="roas"][data-task="navertv"]')?.value) || 0,
+                            cpa: parseFloat(document.querySelector('[data-kpi="cpa"][data-task="navertv"]')?.value) || 0
+                        };
+                        activityData.keywords = [];
+                        tableBody.querySelectorAll('tr').forEach(row => {
+                            const values = Array.from(row.querySelectorAll('input')).map(inp => inp.value);
+                            if (values.some(v => v)) {
+                                activityData.keywords.push(values);
+                            }
+                        });
+                    }
+                } else if (task.id === 'multichannel') {
+                    activityData.channels = {
+                        youtube: parseFloat(document.querySelector('[data-channel="youtube"][data-task="multichannel"]')?.value) || 0,
+                        instagram: parseFloat(document.querySelector('[data-channel="instagram"][data-task="multichannel"]')?.value) || 0,
+                        tiktok: parseFloat(document.querySelector('[data-channel="tiktok"][data-task="multichannel"]')?.value) || 0,
+                        navertv: parseFloat(document.querySelector('[data-channel="navertv"][data-task="multichannel"]')?.value) || 0
+                    };
+                } else if (task.id === 'platform') {
+                    activityData.platforms = {
+                        gangnamunni: {
+                            views: parseFloat(document.querySelector('[data-platform="gangnamunni"][data-metric="views"]')?.value) || 0,
+                            inquiries: parseFloat(document.querySelector('[data-platform="gangnamunni"][data-metric="inquiries"]')?.value) || 0,
+                            revenue: parseFloat(document.querySelector('[data-platform="gangnamunni"][data-metric="revenue"]')?.value) || 0
+                        },
+                        babytalk: {
+                            views: parseFloat(document.querySelector('[data-platform="babytalk"][data-metric="views"]')?.value) || 0,
+                            inquiries: parseFloat(document.querySelector('[data-platform="babytalk"][data-metric="inquiries"]')?.value) || 0,
+                            revenue: parseFloat(document.querySelector('[data-platform="babytalk"][data-metric="revenue"]')?.value) || 0
+                        },
+                        yeosinticket: {
+                            views: parseFloat(document.querySelector('[data-platform="yeosinticket"][data-metric="views"]')?.value) || 0,
+                            inquiries: parseFloat(document.querySelector('[data-platform="yeosinticket"][data-metric="inquiries"]')?.value) || 0,
+                            revenue: parseFloat(document.querySelector('[data-platform="yeosinticket"][data-metric="revenue"]')?.value) || 0
+                        }
+                    };
+                } else if (task.id === 'pm' || (task.isCustom && task.id.startsWith('custom_'))) {
+                    const textarea = document.querySelector(`[data-task="${task.id}"]`);
+                    if (textarea) {
+                        activityData.content = textarea.value;
+                    }
+                } else if (task.id === 'meta') {
+                    activityData.kpi = {
+                        impressions: parseFloat(document.querySelector('[data-kpi="impressions"][data-task="meta"]')?.value) || 0,
+                        clicks: parseFloat(document.querySelector('[data-kpi="clicks"][data-task="meta"]')?.value) || 0,
+                        ctr: parseFloat(document.querySelector('[data-kpi="ctr"][data-task="meta"]')?.value) || 0,
+                        conversions: parseFloat(document.querySelector('[data-kpi="conversions"][data-task="meta"]')?.value) || 0,
+                        cost: parseFloat(document.querySelector('[data-kpi="cost"][data-task="meta"]')?.value) || 0,
+                        cpc: parseFloat(document.querySelector('[data-kpi="cpc"][data-task="meta"]')?.value) || 0,
+                        roas: parseFloat(document.querySelector('[data-kpi="roas"][data-task="meta"]')?.value) || 0,
+                        cpa: parseFloat(document.querySelector('[data-kpi="cpa"][data-task="meta"]')?.value) || 0
+                    };
+                }
+
+                appState.step3.activities[task.id] = activityData;
+            });
+
+            appState.step4 = {
+                crmHighlight: document.getElementById('crmHighlight').value,
+                nextMonthRequest: document.getElementById('nextMonthRequest').value,
+                crmData: appState.step4.crmData || []
+            };
+
+            return {
+                hospital: appState.hospitalProfile,
+                step1: appState.step1,
+                step2: appState.step2,
+                step3: appState.step3,
+                step4: appState.step4
+            };
+        }
+
+        // ========================================
+        // 9. AI PROMPT GENERATION
+        // ========================================
+        function generatePrompt(data) {
+            const prompt = `당신은 의료 마케팅 전문가입니다. 다음 병원 마케팅 활동 데이터를 받아 전문적이고 인사이트 있는 활동보고서를 작성해야 합니다.
+
+## 핵심 원칙
+1. 결론 먼저, 근거 나중 (핵심 성과를 먼저 제시)
+2. 전월 대비(MoM) 변화를 의무적으로 표현
+3. 미달 과업은 원인 + 대책 필수 기술
+4. 피부과 업계 KPI 벤치마크 기준 내장:
+   - 블로그 월평균 조회수: 5,000~20,000회
+   - 광고 CTR 표준: 0.5~2.0%
+   - 플레이스 월평균 조회수: 1,000~5,000회
+   - 플랫폼별 신규문의 목표: 월 10~50건
+5. 핵심 미션 달성 여부 중심 스토리 구성
+6. 전월 피드백 반영 결과 명시
+7. 외부 변수가 수치에 미친 영향 분석
+8. 전략 제안 = 추상적 방향이 아닌 실행 가능한 구체적 액션
+9. CRM 데이터가 있으면 시술별 매출 분석, 유입 경로 분석 포함
+10. 집행 예산이 입력된 과업의 ROI 분석 생성 (비용 대비 성과)
+
+## 병원 프로필
+- 병원명: ${data.hospital.hospitalName || '(미입력)'}
+- 주요 시술: ${data.hospital.treatmentCategory || '(미입력)'}
+- 타겟층: ${data.hospital.targetAudience || '(미입력)'}
+- 포지셔닝: ${data.hospital.positioning || '(미입력)'}
+- 경쟁사: ${data.hospital.competitors || '(미입력)'}
+- 소재지: ${data.hospital.location || '(미입력)'}
+
+## 보고 기간
+- 보고월: ${data.step1.month || '(미입력)'}
+- 마케팅 기간: ${data.step1.startDate || '(미입력)'} ~ ${data.step1.endDate || '(미입력)'}
+- 담당마케터: ${data.step1.manager || '(미입력)'}
+
+## 핵심 미션
+${data.step1.mission || '(미입력)'}
+
+## 전월 피드백
+${data.step1.feedback || '(미입력)'}
+
+## 외부변수 / 특이사항
+${data.step1.context || '(미입력)'}
+
+## 과업 성과 데이터
+${data.step2.tasks.map(t => {
+    const achievementRate = t.target > 0 ? ((t.actual / t.target) * 100).toFixed(1) : 'N/A';
+    const mom = t.previous > 0 ? (((t.actual - t.previous) / t.previous) * 100).toFixed(1) : 'N/A';
+    let budgetInfo = '';
+    if (t.budget > 0) {
+        const roi = ((t.actual - t.budget) / t.budget * 100).toFixed(1);
+        budgetInfo = `\n  - 집행예산: ${t.budget.toLocaleString()}원, ROI: ${roi}%`;
+    }
+    return `- ${t.name}: 목표 ${t.target}, 실행 ${t.actual}, 달성률 ${achievementRate}%, 전월 대비 ${mom}%${budgetInfo}`;
+}).join('\n')}
+
+## 세부활동 데이터
+${Object.entries(data.step3.activities).map(([key, activity]) => {
+    let activityDetails = `\n${activity.name}:`;
+    if (activity.items && activity.items.length > 0) {
+        activityDetails += `\n  - 수행 건수: ${activity.items.length}`;
+        activityDetails += activity.items.slice(0, 3).map(item => `\n    • ${item.join(' > ')}`).join('');
+        if (activity.items.length > 3) activityDetails += `\n    ... 외 ${activity.items.length - 3}건`;
+    }
+    if (activity.kpi) {
+        activityDetails += `\n  - KPI: 노출 ${activity.kpi.impressions}, 클릭 ${activity.kpi.clicks}, 전환 ${activity.kpi.conversions}`;
+    }
+    if (activity.channels) {
+        activityDetails += `\n  - 유튜브: ${activity.channels.youtube}, 인스타: ${activity.channels.instagram}`;
+    }
+    if (activity.platforms) {
+        activityDetails += `\n  - 강남언니(조회 ${activity.platforms.gangnamunni.views}, 문의 ${activity.platforms.gangnamunni.inquiries})`;
+    }
+    if (activity.content) {
+        activityDetails += `\n  - ${activity.content.substring(0, 100)}...`;
+    }
+    return activityDetails;
+}).join('')}
+
+## CRM 데이터
+${data.step4.crmData && data.step4.crmData.length > 0 ?
+    `총 ${data.step4.crmData.length}건의 CRM 레코드\n강조포인트: ${data.step4.crmHighlight || '(미입력)'}`
+    : '(CRM 데이터 미입력)'}
+
+## 다음달 요청사항
+${data.step4.nextMonthRequest || '(미입력)'}
+
+---
+
+위 데이터를 바탕으로 다음 JSON 형식으로 상세 보고서 내용을 작성하세요:
+
+\`\`\`json
+{
+  "executiveSummary": "핵심 성과를 3줄로 요약 (결론 먼저)",
+  "missionResult": "이달 핵심 미션 달성 여부 분석 (구체적 수치 포함)",
+  "prevFeedbackResponse": "지난달 피드백에 대한 반영 결과 (구체적 실행 내용)",
+  "taskSummary": "전체 과업별 요약 (달성률, MoM, 인사이트 한 문장씩)",
+  "taskInsights": "미달 과업별 원인분석 및 대책, 초과 달성 과업의 성공 요인 분석",
+  "taskROI": "예산이 입력된 과업의 ROI 분석 (비용 대비 성과, 효율성 평가)",
+  "contextImpact": "외부변수가 성과에 미친 긍정적/부정적 영향 분석",
+  "crmSurgeryAnalysis": "시술별 매출 분석 및 인기 시술 추이 (CRM 데이터 있을 시)",
+  "crmInflowAnalysis": "주요 유입 경로 분석 (CRM 데이터 있을 시)",
+  "crmHighlights": "CRM 핵심 인사이트 3개",
+  "strategyRecommendations": "다음달을 위한 전략 제안 (구체적, 실행 가능한 액션 5~7개)",
+  "nextMonthPlan": "다음달 마케팅 방향성 및 중점 과업",
+  "conclusionMessage": "마무리 메시지 (격려 + 기대)"
+}
+\`\`\`
+
+응답은 반드시 JSON 형식만 제공하세요. 다른 설명 없이 JSON만 출력해주세요.`;
+
+            return prompt;
+        }
+
+        // ========================================
+        // 10. API CALL
+        // ========================================
+        async function callClaudeAPI(prompt) {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                throw new Error('API Key가 설정되지 않았습니다.');
+            }
+
+            const response = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true'
+                },
+                body: JSON.stringify({
+                    model: 'claude-sonnet-4-6',
+                    max_tokens: 4000,
+                    messages: [
+                        {
+                            role: 'user',
+                            content: prompt
+                        }
+                    ]
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error?.message || 'API 호출 실패');
+            }
+
+            const data = await response.json();
+            const content = data.content[0].text;
+
+            // Extract JSON from response
+            const jsonMatch = content.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                throw new Error('API 응답에서 JSON을 찾을 수 없습니다.');
+            }
+
+            return JSON.parse(jsonMatch[0]);
+        }
+
+        // ========================================
+        // 11. PPTX GENERATION
+        // ========================================
+        function generatePPTX(reportData, formData) {
+            const pres = new PptxGenJS();
+
+            // Set slide size and theme
+            pres.defineLayout({ name: 'LAYOUT1', master: 'MASTER1' });
+            pres.setPageSize({ cx: 10, cy: 7.5 });
+
+            const COLORS = {
+                header: '#1A1A2E',
+                text: '#1A1A1A',
+                lightText: '#666666',
+                border: '#E5E5E2',
+                success: '#10B981',
+                warning: '#F59E0B',
+                error: '#EF4444',
+                bg: '#F7F7F5'
+            };
+
+            // Slide 1: Title
+            const slide1 = pres.addSlide();
+            slide1.background = { color: '#FFFFFF' };
+
+            // Header bar
+            slide1.addShape(pres.ShapeType.rect, {
+                x: 0, y: 0, w: '100%', h: 1.5,
+                fill: { color: COLORS.header }
+            });
+
+            slide1.addText(formData.hospital.hospitalName || '병원명', {
+                x: 0.5, y: 0.3, w: 9, h: 0.4,
+                fontSize: 32, bold: true, color: '#FFFFFF',
+                fontFace: 'Noto Sans KR'
+            });
+
+            slide1.addText(`${formData.step1.month} 마케팅 활동보고서`, {
+                x: 0.5, y: 0.85, w: 9, h: 0.5,
+                fontSize: 20, color: '#FFFFFF',
+                fontFace: 'Noto Sans KR'
+            });
+
+            // Main content
+            slide1.addText('📊 핵심 성과', {
+                x: 0.5, y: 2.2, w: 9, h: 0.4,
+                fontSize: 14, bold: true, color: COLORS.header,
+                fontFace: 'Noto Sans KR'
+            });
+
+            const summaryLines = reportData.executiveSummary.split('\n').filter(l => l.trim());
+            let yPos = 2.7;
+            summaryLines.forEach(line => {
+                slide1.addText(line, {
+                    x: 0.5, y: yPos, w: 9, h: 0.35,
+                    fontSize: 11, color: COLORS.text,
+                    fontFace: 'Noto Sans KR'
+                });
+                yPos += 0.4;
+            });
+
+            // Core mission
+            slide1.addText('🎯 핵심 미션 달성 여부', {
+                x: 0.5, y: 5.8, w: 4.5, h: 0.3,
+                fontSize: 11, bold: true, color: COLORS.header,
+                fontFace: 'Noto Sans KR'
+            });
+
+            slide1.addShape(pres.ShapeType.rect, {
+                x: 0.5, y: 6.15, w: 4.5, h: 1,
+                fill: { color: COLORS.bg },
+                line: { color: COLORS.border, width: 1 }
+            });
+
+            slide1.addText(reportData.missionResult.substring(0, 150), {
+                x: 0.7, y: 6.25, w: 4.1, h: 0.8,
+                fontSize: 9, color: COLORS.text,
+                fontFace: 'Noto Sans KR',
+                align: 'left'
+            });
+
+            // Slide 2: Table of Contents
+            const slide2 = pres.addSlide();
+            slide2.background = { color: '#FFFFFF' };
+
+            slide2.addShape(pres.ShapeType.rect, {
+                x: 0, y: 0, w: '100%', h: 0.8,
+                fill: { color: COLORS.header }
+            });
+
+            slide2.addText('목차', {
+                x: 0.5, y: 0.15, w: 9, h: 0.5,
+                fontSize: 24, bold: true, color: '#FFFFFF',
+                fontFace: 'Noto Sans KR'
+            });
+
+            const toc = [
+                '1. 업무범위 달성률',
+                '2. 과업별 세부 활동 내역',
+                '3. 예산 & ROI 분석',
+                '4. CRM 분석',
+                '5. 마케팅 인사이트 및 전략 제안',
+                '6. 다음달 방향성'
+            ];
+
+            yPos = 1.3;
+            toc.forEach(item => {
+                slide2.addText(item, {
+                    x: 0.8, y: yPos, w: 8.4, h: 0.4,
+                    fontSize: 13, color: COLORS.text,
+                    fontFace: 'Noto Sans KR'
+                });
+                yPos += 0.65;
+            });
+
+            // Slide 3: Achievement
+            const slide3 = pres.addSlide();
+            slide3.background = { color: '#FFFFFF' };
+
+            slide3.addShape(pres.ShapeType.rect, {
+                x: 0, y: 0, w: '100%', h: 0.8,
+                fill: { color: COLORS.header }
+            });
+
+            slide3.addText('업무범위 달성률', {
+                x: 0.5, y: 0.15, w: 9, h: 0.5,
+                fontSize: 24, bold: true, color: '#FFFFFF',
+                fontFace: 'Noto Sans KR'
+            });
+
+            // Summary box
+            slide3.addShape(pres.ShapeType.rect, {
+                x: 0.5, y: 1.0, w: 9, h: 1.2,
+                fill: { color: '#F0F7FF' },
+                line: { color: '#3B82F6', width: 1 }
+            });
+
+            slide3.addText('📊 달성률 요약', {
+                x: 0.7, y: 1.1, w: 8.6, h: 0.3,
+                fontSize: 11, bold: true, color: COLORS.header,
+                fontFace: 'Noto Sans KR'
+            });
+
+            slide3.addText(reportData.taskSummary.substring(0, 300), {
+                x: 0.7, y: 1.45, w: 8.6, h: 0.7,
+                fontSize: 9, color: COLORS.text,
+                fontFace: 'Noto Sans KR'
+            });
+
+            // Task table
+            slide3.addText('과업별 성과', {
+                x: 0.5, y: 2.4, w: 9, h: 0.3,
+                fontSize: 11, bold: true, color: COLORS.header,
+                fontFace: 'Noto Sans KR'
+            });
+
+            const taskRows = [['과업명', '목표', '실행', '달성률', 'MoM']];
+            formData.step2.tasks.slice(0, 6).forEach(task => {
+                const rate = task.target > 0 ? ((task.actual / task.target) * 100).toFixed(0) : 'N/A';
+                const mom = task.previous > 0 ? ((task.actual - task.previous) / task.previous * 100).toFixed(0) : 'N/A';
+                taskRows.push([task.name.substring(0, 12), task.target.toString(), task.actual.toString(), rate + '%', mom + '%']);
+            });
+
+            slide3.addTable(taskRows, {
+                x: 0.5, y: 2.8, w: 9, h: 3,
+                border: { color: COLORS.border },
+                fill: { color: '#FFFFFF' },
+                align: 'center',
+                fontSize: 9,
+                fontFace: 'Noto Sans KR',
+                colW: [2.5, 1.2, 1.2, 1.5, 1.2]
+            });
+
+            // Slide 4+: Task Details (3 per slide)
+            let taskIndex = 0;
+            while (taskIndex < formData.step2.tasks.length) {
+                const slide = pres.addSlide();
+                slide.background = { color: '#FFFFFF' };
+
+                slide.addShape(pres.ShapeType.rect, {
+                    x: 0, y: 0, w: '100%', h: 0.8,
+                    fill: { color: COLORS.header }
+                });
+
+                slide.addText('과업별 세부 활동 내역', {
+                    x: 0.5, y: 0.15, w: 9, h: 0.5,
+                    fontSize: 24, bold: true, color: '#FFFFFF',
+                    fontFace: 'Noto Sans KR'
+                });
+
+                let slideYPos = 1.0;
+                for (let i = 0; i < 3 && taskIndex < formData.step2.tasks.length; i++, taskIndex++) {
+                    const task = formData.step2.tasks[taskIndex];
+                    const activity = formData.step3.activities[task.id];
+
+                    slide.addText(`${task.name}`, {
+                        x: 0.5, y: slideYPos, w: 9, h: 0.3,
+                        fontSize: 11, bold: true, color: COLORS.header,
+                        fontFace: 'Noto Sans KR'
+                    });
+
+                    slide.addShape(pres.ShapeType.rect, {
+                        x: 0.5, y: slideYPos + 0.35, w: 9, h: 1.6,
+                        fill: { color: COLORS.bg },
+                        line: { color: COLORS.border, width: 1 }
+                    });
+
+                    const detailText = `목표: ${task.target} | 실행: ${task.actual} | 달성률: ${task.target > 0 ? ((task.actual / task.target) * 100).toFixed(1) : 'N/A'}%
+${activity ? (activity.items ? `수행건수: ${activity.items.length}건` : '') : ''}`;
+
+                    slide.addText(detailText, {
+                        x: 0.7, y: slideYPos + 0.5, w: 8.6, h: 1.3,
+                        fontSize: 9, color: COLORS.text,
+                        fontFace: 'Noto Sans KR'
+                    });
+
+                    slideYPos += 2.1;
+                }
+            }
+
+            // PPT download
+            pres.save({ fileName: `${formData.step1.hospitalName}_${formData.step1.month}_활동보고서.pptx` });
+        }
+
+        // ========================================
+        // 12. MAIN GENERATE FUNCTION
+        // ========================================
+        async function generateReport() {
+            try {
+                const formData = collectFormData();
+
+                // Validation
+                if (!formData.step1.hospitalName) {
+                    showAlert('병원명을 입력하세요', 'error');
+                    return;
+                }
+                if (formData.step2.tasks.length === 0) {
+                    showAlert('최소 1개 이상의 과업을 선택하세요', 'error');
+                    return;
+                }
+                if (!getApiKey()) {
+                    showAlert('API Key를 먼저 저장하세요', 'error');
+                    return;
+                }
+
+                // Show loading
+                showLoading(true);
+                updateLoadingStep('1단계: 데이터 수집 완료');
+
+                // Generate prompt
+                const prompt = generatePrompt(formData);
+                updateLoadingStep('2단계: AI 분석 중...');
+
+                // Call Claude API
+                const reportData = await callClaudeAPI(prompt);
+                updateLoadingStep('3단계: PPT 생성 중...');
+
+                // Generate PPTX
+                generatePPTX(reportData, formData);
+
+                showLoading(false);
+                showAlert('활동보고서가 생성되었습니다!', 'success');
+
+            } catch (error) {
+                showLoading(false);
+                showAlert('오류: ' + error.message, 'error');
+                console.error(error);
+            }
+        }
+
+        // ========================================
+        // 13. UI UTILITIES
+        // ========================================
+        function showLoading(show) {
+            const overlay = document.getElementById('loadingOverlay');
+            if (show) {
+                overlay.classList.add('active');
+            } else {
+                overlay.classList.remove('active');
+            }
+        }
+
+        function updateLoadingStep(message) {
+            document.getElementById('loadingStep').textContent = message;
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} active`;
+            alert.textContent = message;
+            container.appendChild(alert);
+
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // ========================================
+        // 14. INITIALIZATION
+        // ========================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved data
+            loadHospitalProfile();
+
+            // Initialize tasks
+            initializeTasks();
+
+            // Initialize step navigation
+            const stepNav = document.getElementById('stepNav');
+            [1, 2, 3, 4].forEach(step => {
+                const btn = document.createElement('button');
+                btn.className = `step-button${step === 1 ? ' active' : ''}`;
+                btn.textContent = `Step ${step}`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.step-button').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll(`.card`).forEach(c => c.style.display = 'none');
+                    btn.classList.add('active');
+                    document.querySelector(`.step-${step}`).style.display = 'block';
+                };
+                stepNav.appendChild(btn);
+            });
+
+            // Set today's month
+            const today = new Date();
+            const month = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+            document.getElementById('step1Month').value = month;
+
+            // API Key status check
+            if (getApiKey()) {
+                document.getElementById('apiStatus').textContent = '✓ API Key 저장됨';
+                document.getElementById('apiStatus').style.color = 'var(--success)';
+            }
+
+            // File upload area click
+            document.getElementById('fileUploadArea').onclick = () => {
+                document.getElementById('crmFile').click();
+            };
+        });
+    </script>
+</body>
+</html>
